@@ -1,0 +1,77 @@
+{
+	"name": "pl_tibyan_transform_processed",
+	"properties": {
+		"activities": [
+			{
+				"name": "act_transform_requests",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_requests_transform",
+						"type": "DataFlowReference",
+						"datasetParameters": {
+							"requestsSource": {
+								"storage_account_name": {
+									"value": "@pipeline().parameters.storage_account_name",
+									"type": "Expression"
+								}
+							}
+						}
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			},
+			{
+				"name": "act_transform_employees",
+				"type": "ExecuteDataFlow",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"dataflow": {
+						"referenceName": "df_employees_transform",
+						"type": "DataFlowReference",
+						"datasetParameters": {
+							"employeesSource": {
+								"storage_account_name": {
+									"value": "@pipeline().parameters.storage_account_name",
+									"type": "Expression"
+								}
+							}
+						}
+					},
+					"compute": {
+						"coreCount": 8,
+						"computeType": "General"
+					},
+					"traceLevel": "Fine"
+				}
+			}
+		],
+		"parameters": {
+			"storage_account_name": {
+				"type": "string"
+			}
+		},
+		"annotations": []
+	}
+}
