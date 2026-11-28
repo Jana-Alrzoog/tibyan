@@ -13,7 +13,12 @@
 				}
 			],
 			"sinks": [],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "standardizeRequests",
+					"description": "Standardize request status values by removing leading and trailing whitespace and converting them to uppercase."
+				}
+			],
 			"scriptLines": [
 				"source(output(",
 				"          request_id as string,",
@@ -27,7 +32,8 @@
 				"     ),",
 				"     allowSchemaDrift: true,",
 				"     validateSchema: false,",
-				"     ignoreNoFilesFound: false) ~> requestsSource"
+				"     ignoreNoFilesFound: false) ~> requestsSource",
+				"requestsSource derive(request_status = initCap(lower(trim(request_status)))) ~> standardizeRequests"
 			]
 		}
 	}

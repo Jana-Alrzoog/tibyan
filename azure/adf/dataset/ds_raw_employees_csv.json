@@ -58,6 +58,10 @@
 			{
 				"name": "access_status",
 				"type": "String"
+			},
+			{
+				"name": "phone_number",
+				"type": "String"
 			}
 		]
 	}
