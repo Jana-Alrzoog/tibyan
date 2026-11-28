@@ -24,6 +24,12 @@
 									"value": "@pipeline().parameters.storage_account_name",
 									"type": "Expression"
 								}
+							},
+							"requestsSink": {
+								"storage_account_name": {
+									"value": "@pipeline().parameters.storage_account_name",
+									"type": "Expression"
+								}
 							}
 						}
 					},
@@ -52,6 +58,12 @@
 						"type": "DataFlowReference",
 						"datasetParameters": {
 							"employeesSource": {
+								"storage_account_name": {
+									"value": "@pipeline().parameters.storage_account_name",
+									"type": "Expression"
+								}
+							},
+							"employeesSink": {
 								"storage_account_name": {
 									"value": "@pipeline().parameters.storage_account_name",
 									"type": "Expression"
