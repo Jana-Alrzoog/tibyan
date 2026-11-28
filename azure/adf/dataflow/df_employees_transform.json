@@ -21,6 +21,9 @@
 				{
 					"name": "splitEmployees",
 					"description": "Separate valid employee records from invalid records based on email and phone number validation results."
+				},
+				{
+					"name": "standardizeEmployeeFields"
 				}
 			],
 			"scriptLines": [
@@ -51,7 +54,10 @@
 				"    '^(0|[+]966|00966|966)?5[0-9]{8}$'\r",
 				")) ~> validateEmployees",
 				"validateEmployees split(is_valid_email || is_valid_phone,",
-				"     disjoint: false) ~> splitEmployees@(validEmployees, needsReview)"
+				"     disjoint: false) ~> splitEmployees@(validEmployees, needsReview)",
+				"splitEmployees@validEmployees derive(department = upper(trim(department)),",
+				"          employee_type = upper(trim(employee_type)),",
+				"          access_status = toBoolean(lower(trim(toString(access_status))))) ~> standardizeEmployeeFields"
 			]
 		}
 	}
