@@ -1,0 +1,31 @@
+{
+	"name": "ds_processed_employees_json",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_adls_tibyan",
+			"type": "LinkedServiceReference",
+			"parameters": {
+				"storage_account_name": {
+					"value": "@dataset().storage_account_name",
+					"type": "Expression"
+				}
+			}
+		},
+		"parameters": {
+			"storage_account_name": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "Json",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": "employees.json",
+				"folderPath": "processed/employees",
+				"fileSystem": "tibyan-data"
+			}
+		},
+		"schema": {}
+	}
+}

@@ -1,0 +1,40 @@
+{
+	"name": "df_requests_transform",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "ds_raw_requests_csv",
+						"type": "DatasetReference"
+					},
+					"name": "requestsSource"
+				}
+			],
+			"sinks": [],
+			"transformations": [
+				{
+					"name": "standardizeRequests",
+					"description": "Standardize request status values by removing leading and trailing whitespace and converting them to uppercase."
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          request_id as string,",
+				"          employee_id as string,",
+				"          request_title as string,",
+				"          request_description as string,",
+				"          third_party_name as string,",
+				"          request_date as string,",
+				"          request_status as string,",
+				"          submitted_document_path as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     ignoreNoFilesFound: false) ~> requestsSource",
+				"requestsSource derive(request_status = initCap(lower(trim(request_status)))) ~> standardizeRequests"
+			]
+		}
+	}
+}
