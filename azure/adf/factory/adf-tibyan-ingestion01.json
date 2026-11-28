@@ -1,0 +1,16 @@
+{
+	"name": "adf-tibyan-ingestion01",
+	"properties": {
+		"trustModeClaimForMi": {
+			"value": "Disabled",
+			"editable": true,
+			"isExplicitlySet": false
+		}
+	},
+	"location": "uaenorth",
+	"identity": {
+		"type": "SystemAssigned",
+		"principalId": "1fb41ca4-3bb0-43a2-84b2-9a40924a8876",
+		"tenantId": "19df06c3-3fcd-4947-809f-064684abf608"
+	}
+}
