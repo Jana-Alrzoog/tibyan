@@ -17,6 +17,9 @@
 				{
 					"name": "standardizeRequests",
 					"description": "Standardize request status values by removing leading and trailing whitespace and converting them to uppercase."
+				},
+				{
+					"name": "convertRequestDate"
 				}
 			],
 			"scriptLines": [
@@ -33,7 +36,8 @@
 				"     allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     ignoreNoFilesFound: false) ~> requestsSource",
-				"requestsSource derive(request_status = initCap(lower(trim(request_status)))) ~> standardizeRequests"
+				"requestsSource derive(request_status = initCap(lower(trim(request_status)))) ~> standardizeRequests",
+				"standardizeRequests derive(request_date = toDate(left(trim(request_date), 10), 'yyyy-MM-dd')) ~> convertRequestDate"
 			]
 		}
 	}
