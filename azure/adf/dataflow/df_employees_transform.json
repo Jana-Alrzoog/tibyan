@@ -13,7 +13,16 @@
 				}
 			],
 			"sinks": [],
-			"transformations": [],
+			"transformations": [
+				{
+					"name": "validateEmployees",
+					"description": "Add email and Saudi mobile number validation using regex.\n"
+				},
+				{
+					"name": "splitEmployees",
+					"description": "Separate valid employee records from invalid records based on email and phone number validation results."
+				}
+			],
 			"scriptLines": [
 				"source(output(",
 				"          employee_id as string,",
@@ -22,11 +31,27 @@
 				"          department as string,",
 				"          job_title as string,",
 				"          employee_type as string,",
-				"          access_status as string",
+				"          access_status as string,",
+				"          phone_number as string",
 				"     ),",
 				"     allowSchemaDrift: true,",
 				"     validateSchema: false,",
-				"     ignoreNoFilesFound: false) ~> employeesSource"
+				"     ignoreNoFilesFound: false) ~> employeesSource",
+				"employeesSource derive(is_valid_email = regexMatch(     trim(coalesce(email, '')),     '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$' ),",
+				"          is_valid_phone = regexMatch(\r",
+				"    regexReplace(\r",
+				"        translate(\r",
+				"            coalesce(toString(phone_number), ''),\r",
+				"            '٠١٢٣٤٥٦٧٨٩',\r",
+				"            '0123456789'\r",
+				"        ),\r",
+				"        '[ -]',\r",
+				"        ''\r",
+				"    ),\r",
+				"    '^(0|[+]966|00966|966)?5[0-9]{8}$'\r",
+				")) ~> validateEmployees",
+				"validateEmployees split(is_valid_email || is_valid_phone,",
+				"     disjoint: false) ~> splitEmployees@(validEmployees, needsReview)"
 			]
 		}
 	}
