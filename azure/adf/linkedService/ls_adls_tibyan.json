@@ -9,7 +9,7 @@
 		"annotations": [],
 		"type": "AzureBlobFS",
 		"typeProperties": {
-			"url": "https://sttibyan.dfs.core.windows.net"
+			"url": "@{concat('https://', linkedService().storage_account_name, '.dfs.core.windows.net')}"
 		}
 	}
 }
