@@ -12,7 +12,15 @@
 					"name": "employeesSource"
 				}
 			],
-			"sinks": [],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_processed_employees_json",
+						"type": "DatasetReference"
+					},
+					"name": "employeesSink"
+				}
+			],
 			"transformations": [
 				{
 					"name": "validateEmployees",
@@ -60,7 +68,17 @@
 				"          access_status = toBoolean(lower(trim(toString(access_status)))),",
 				"          full_name = initCap(trim(full_name)),",
 				"          email = lower(trim(email)),",
-				"          phone_number = iif(     startsWith(         regexReplace(             replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(toString(phone_number),'٠','0'),'١','1'),'٢','2'),'٣','3'),'٤','4'),'٥','5'),'٦','6'),'٧','7'),'٨','8'),'٩','9'),             '[^0-9]',             ''         ),         '966'     ),     regexReplace(         replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(toString(phone_number),'٠','0'),'١','1'),'٢','2'),'٣','3'),'٤','4'),'٥','5'),'٦','6'),'٧','7'),'٨','8'),'٩','9'),         '[^0-9]',         ''     ),     concat(         '966',         regexReplace(             regexReplace(                 replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(toString(phone_number),'٠','0'),'١','1'),'٢','2'),'٣','3'),'٤','4'),'٥','5'),'٦','6'),'٧','7'),'٨','8'),'٩','9'),                 '[^0-9]',                 ''             ),             '^0',             ''         )     ) )) ~> standardizeEmployeeFields"
+				"          phone_number = iif(     startsWith(         regexReplace(             replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(toString(phone_number),'٠','0'),'١','1'),'٢','2'),'٣','3'),'٤','4'),'٥','5'),'٦','6'),'٧','7'),'٨','8'),'٩','9'),             '[^0-9]',             ''         ),         '966'     ),     regexReplace(         replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(toString(phone_number),'٠','0'),'١','1'),'٢','2'),'٣','3'),'٤','4'),'٥','5'),'٦','6'),'٧','7'),'٨','8'),'٩','9'),         '[^0-9]',         ''     ),     concat(         '966',         regexReplace(             regexReplace(                 replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(toString(phone_number),'٠','0'),'١','1'),'٢','2'),'٣','3'),'٤','4'),'٥','5'),'٦','6'),'٧','7'),'٨','8'),'٩','9'),                 '[^0-9]',                 ''             ),             '^0',             ''         )     ) )) ~> standardizeEmployeeFields",
+				"standardizeEmployeeFields sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     partitionFileNames:['employees.json'],",
+				"     truncate: true,",
+				"     umask: 0022,",
+				"     preCommands: [],",
+				"     postCommands: [],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     partitionBy('hash', 1)) ~> employeesSink"
 			]
 		}
 	}
