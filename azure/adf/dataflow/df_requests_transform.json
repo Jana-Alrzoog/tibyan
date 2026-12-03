@@ -51,7 +51,7 @@
 				"standardizeRequests derive(request_date = toDate(left(trim(request_date), 10), 'yyyy-MM-dd')) ~> convertRequestDate",
 				"convertRequestDate sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
-				"     partitionFileNames:['requests.json'],",
+				"     partitionFileNames:['requests.jsonl'],",
 				"     truncate: true,",
 				"     umask: 0022,",
 				"     preCommands: [],",
