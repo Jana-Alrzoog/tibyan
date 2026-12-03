@@ -19,6 +19,13 @@
 						"type": "DatasetReference"
 					},
 					"name": "employeesSink"
+				},
+				{
+					"linkedService": {
+						"referenceName": "ls_adls_tibyan",
+						"type": "LinkedServiceReference"
+					},
+					"name": "employeesDeltaSink"
 				}
 			],
 			"transformations": [
@@ -78,7 +85,26 @@
 				"     postCommands: [],",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     partitionBy('hash', 1)) ~> employeesSink"
+				"     partitionBy('hash', 1)) ~> employeesSink",
+				"standardizeEmployeeFields sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     format: 'delta',",
+				"     fileSystem: 'tibyan-data',",
+				"     folderPath: 'processed/employees_delta',",
+				"     overwrite: true,",
+				"     mergeSchema: false,",
+				"     autoCompact: false,",
+				"     optimizedWrite: false,",
+				"     vacuum: 0,",
+				"     deletable: false,",
+				"     insertable: true,",
+				"     updateable: false,",
+				"     upsertable: false,",
+				"     umask: 0022,",
+				"     preCommands: [],",
+				"     postCommands: [],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true) ~> employeesDeltaSink"
 			]
 		}
 	}
