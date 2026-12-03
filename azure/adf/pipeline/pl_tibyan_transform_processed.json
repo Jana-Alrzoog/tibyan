@@ -69,6 +69,16 @@
 									"type": "Expression"
 								}
 							}
+						},
+						"linkedServiceParameters": {
+							"employeesDeltaSink": {
+								"linkedService": {
+									"storage_account_name": {
+										"value": "@pipeline().parameters.storage_account_name",
+										"type": "Expression"
+									}
+								}
+							}
 						}
 					},
 					"compute": {
