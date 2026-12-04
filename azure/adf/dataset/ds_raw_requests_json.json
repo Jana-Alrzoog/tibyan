@@ -1,0 +1,103 @@
+{
+	"name": "ds_raw_requests_json",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_adls_tibyan",
+			"type": "LinkedServiceReference",
+			"parameters": {
+				"storage_account_name": {
+					"value": "@dataset().storage_account_name",
+					"type": "Expression"
+				}
+			}
+		},
+		"parameters": {
+			"storage_account_name": {
+				"type": "string",
+				"defaultValue": "sttibyan"
+			},
+			"fileName": {
+				"type": "string",
+				"defaultValue": "REQ-016.json"
+			}
+		},
+		"annotations": [],
+		"type": "Json",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": "REQ-016.json",
+				"folderPath": {
+					"value": "@dataset().fileName",
+					"type": "Expression"
+				},
+				"fileSystem": "tibyan-data"
+			}
+		},
+		"schema": {
+			"type": "object",
+			"properties": {
+				"request_id": {
+					"type": "string"
+				},
+				"employee_id": {
+					"type": "string"
+				},
+				"request_title": {
+					"type": "string"
+				},
+				"request_description": {
+					"type": "string"
+				},
+				"third_party_name": {
+					"type": "string"
+				},
+				"request_date": {
+					"type": "string"
+				},
+				"request_status": {
+					"type": "string"
+				},
+				"submitted_document_path": {
+					"type": "string"
+				},
+				"schema_version": {
+					"type": "string"
+				},
+				"source": {
+					"type": "string"
+				},
+				"submitted_at": {
+					"type": "string"
+				},
+				"language": {
+					"type": "string"
+				},
+				"service_type": {
+					"type": "string"
+				},
+				"criticality": {
+					"type": "string"
+				},
+				"criticality_justification": {
+					"type": "null"
+				},
+				"hosting_location": {
+					"type": "string"
+				},
+				"hosting_country": {
+					"type": "null"
+				},
+				"processes_personal_data": {
+					"type": "boolean"
+				},
+				"subcontractors": {
+					"type": "array"
+				},
+				"no_subcontractors_declared": {
+					"type": "boolean"
+				}
+			}
+		}
+	}
+}
