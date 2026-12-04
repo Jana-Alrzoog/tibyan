@@ -6,7 +6,7 @@
 			"sources": [
 				{
 					"dataset": {
-						"referenceName": "ds_raw_requests_csv",
+						"referenceName": "ds_raw_requests_json",
 						"type": "DatasetReference"
 					},
 					"name": "requestsSource"
@@ -31,6 +31,9 @@
 				}
 			],
 			"scriptLines": [
+				"parameters{",
+				"     fileName as string ('REQ-016.json')",
+				"}",
 				"source(output(",
 				"          request_id as string,",
 				"          employee_id as string,",
@@ -39,11 +42,24 @@
 				"          third_party_name as string,",
 				"          request_date as string,",
 				"          request_status as string,",
-				"          submitted_document_path as string",
+				"          submitted_document_path as string,",
+				"          schema_version as string,",
+				"          source as string,",
+				"          submitted_at as string,",
+				"          language as string,",
+				"          service_type as string,",
+				"          criticality as string,",
+				"          criticality_justification as string,",
+				"          hosting_location as string,",
+				"          hosting_country as string,",
+				"          processes_personal_data as boolean,",
+				"          subcontractors as string[],",
+				"          no_subcontractors_declared as boolean",
 				"     ),",
 				"     allowSchemaDrift: true,",
 				"     validateSchema: false,",
-				"     ignoreNoFilesFound: false) ~> requestsSource",
+				"     ignoreNoFilesFound: false,",
+				"     documentForm: 'documentPerLine') ~> requestsSource",
 				"requestsSource derive(request_status = initCap(lower(trim(request_status))),",
 				"          request_title = trim(request_title),",
 				"          request_description = trim(request_description),",
