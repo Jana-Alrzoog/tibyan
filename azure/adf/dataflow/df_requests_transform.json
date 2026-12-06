@@ -28,6 +28,9 @@
 				},
 				{
 					"name": "convertRequestDate"
+				},
+				{
+					"name": "generateFileName"
 				}
 			],
 			"scriptLines": [
@@ -65,16 +68,40 @@
 				"          request_description = trim(request_description),",
 				"          third_party_name = trim(third_party_name)) ~> standardizeRequests",
 				"standardizeRequests derive(request_date = toDate(left(trim(request_date), 10), 'yyyy-MM-dd')) ~> convertRequestDate",
-				"convertRequestDate sink(allowSchemaDrift: true,",
+				"convertRequestDate derive(output_file_name = concat(request_id, '_', toString(currentTimestamp(), 'yyyyMMdd_HHmmss_SSS'), '.json'),",
+				"          column2 = ERROR_FUNCTION('')) ~> generateFileName",
+				"generateFileName sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
-				"     partitionFileNames:['requests.jsonl'],",
+				"     rowUrlColumn:'output_file_name',",
 				"     truncate: true,",
 				"     umask: 0022,",
 				"     preCommands: [],",
 				"     postCommands: [],",
 				"     skipDuplicateMapInputs: true,",
 				"     skipDuplicateMapOutputs: true,",
-				"     partitionBy('hash', 1)) ~> requestsSink"
+				"     mapColumn(",
+				"          request_id,",
+				"          employee_id,",
+				"          request_title,",
+				"          request_description,",
+				"          third_party_name,",
+				"          request_date,",
+				"          request_status,",
+				"          submitted_document_path,",
+				"          schema_version,",
+				"          source,",
+				"          submitted_at,",
+				"          language,",
+				"          service_type,",
+				"          criticality,",
+				"          criticality_justification,",
+				"          hosting_location,",
+				"          hosting_country,",
+				"          processes_personal_data,",
+				"          subcontractors,",
+				"          no_subcontractors_declared,",
+				"          output_file_name",
+				"     )) ~> requestsSink"
 			]
 		}
 	}

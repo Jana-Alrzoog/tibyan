@@ -21,7 +21,6 @@
 		"typeProperties": {
 			"location": {
 				"type": "AzureBlobFSLocation",
-				"fileName": "requests.jsonl",
 				"folderPath": "processed/requests",
 				"fileSystem": "tibyan-data"
 			}
