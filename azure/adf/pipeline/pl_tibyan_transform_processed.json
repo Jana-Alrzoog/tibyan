@@ -19,10 +19,7 @@
 						"referenceName": "df_requests_transform",
 						"type": "DataFlowReference",
 						"parameters": {
-							"fileName": {
-								"value": "@pipeline().parameters.fileName",
-								"type": "Expression"
-							}
+							"fileName": "'REQ-016.json'"
 						},
 						"datasetParameters": {
 							"requestsSource": {
