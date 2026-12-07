@@ -732,7 +732,7 @@
 			"properties": {
 				"description": "Automatically triggers the ingestion and transformation pipeline when a new request JSON file is created in the raw storage layer, enabling event-driven incremental processing and timestamped JSONL output in the processed layer.",
 				"annotations": [],
-				"runtimeState": "Stopped",
+				"runtimeState": "Started",
 				"pipelines": [
 					{
 						"pipelineReference": {
