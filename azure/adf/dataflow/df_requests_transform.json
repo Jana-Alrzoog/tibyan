@@ -6,20 +6,37 @@
 			"sources": [
 				{
 					"dataset": {
-						"referenceName": "ds_raw_requests_csv",
+						"referenceName": "ds_raw_requests_json",
 						"type": "DatasetReference"
 					},
 					"name": "requestsSource"
 				}
 			],
-			"sinks": [],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "ds_processed_requests_json",
+						"type": "DatasetReference"
+					},
+					"name": "requestsSink"
+				}
+			],
 			"transformations": [
 				{
 					"name": "standardizeRequests",
 					"description": "Standardize request status values by removing leading and trailing whitespace and converting them to uppercase."
+				},
+				{
+					"name": "convertRequestDate"
+				},
+				{
+					"name": "generateFileName"
 				}
 			],
 			"scriptLines": [
+				"parameters{",
+				"     fileName as string ('REQ-016.json')",
+				"}",
 				"source(output(",
 				"          request_id as string,",
 				"          employee_id as string,",
@@ -28,12 +45,61 @@
 				"          third_party_name as string,",
 				"          request_date as string,",
 				"          request_status as string,",
-				"          submitted_document_path as string",
+				"          submitted_document_path as string,",
+				"          schema_version as string,",
+				"          source as string,",
+				"          submitted_at as string,",
+				"          language as string,",
+				"          service_type as string,",
+				"          criticality as string,",
+				"          criticality_justification as string,",
+				"          hosting_location as string,",
+				"          hosting_country as string,",
+				"          processes_personal_data as boolean,",
+				"          subcontractors as string[],",
+				"          no_subcontractors_declared as boolean",
 				"     ),",
 				"     allowSchemaDrift: true,",
 				"     validateSchema: false,",
-				"     ignoreNoFilesFound: false) ~> requestsSource",
-				"requestsSource derive(request_status = initCap(lower(trim(request_status)))) ~> standardizeRequests"
+				"     ignoreNoFilesFound: false,",
+				"     documentForm: 'documentPerLine') ~> requestsSource",
+				"requestsSource derive(request_status = initCap(lower(trim(request_status))),",
+				"          request_title = trim(request_title),",
+				"          request_description = trim(request_description),",
+				"          third_party_name = trim(third_party_name)) ~> standardizeRequests",
+				"standardizeRequests derive(request_date = toDate(left(trim(request_date), 10), 'yyyy-MM-dd')) ~> convertRequestDate",
+				"convertRequestDate derive(output_file_name = concat('processed/requests/', request_id, '_', toString(currentTimestamp(), 'yyyyMMdd_HHmmss_SSS'), '.jsonl')) ~> generateFileName",
+				"generateFileName sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     rowUrlColumn:'output_file_name',",
+				"     umask: 0022,",
+				"     preCommands: [],",
+				"     postCommands: [],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     mapColumn(",
+				"          request_id,",
+				"          employee_id,",
+				"          request_title,",
+				"          request_description,",
+				"          third_party_name,",
+				"          request_date,",
+				"          request_status,",
+				"          submitted_document_path,",
+				"          schema_version,",
+				"          source,",
+				"          submitted_at,",
+				"          language,",
+				"          service_type,",
+				"          criticality,",
+				"          criticality_justification,",
+				"          hosting_location,",
+				"          hosting_country,",
+				"          processes_personal_data,",
+				"          subcontractors,",
+				"          no_subcontractors_declared,",
+				"          output_file_name",
+				"     )) ~> requestsSink"
 			]
 		}
 	}

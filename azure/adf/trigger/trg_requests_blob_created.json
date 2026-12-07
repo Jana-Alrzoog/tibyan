@@ -1,0 +1,30 @@
+{
+	"name": "trg_requests_blob_created",
+	"properties": {
+		"description": "Automatically triggers the ingestion and transformation pipeline when a new request JSON file is created in the raw storage layer, enabling event-driven incremental processing and timestamped JSONL output in the processed layer.",
+		"annotations": [],
+		"runtimeState": "Started",
+		"pipelines": [
+			{
+				"pipelineReference": {
+					"referenceName": "pl_tibyan_transform_processed",
+					"type": "PipelineReference"
+				},
+				"parameters": {
+					"storage_account_name": "sttibyan",
+					"fileName": "@triggerBody().fileName"
+				}
+			}
+		],
+		"type": "BlobEventsTrigger",
+		"typeProperties": {
+			"blobPathBeginsWith": "/tibyan-data/blobs/raw/requests/REQ-",
+			"blobPathEndsWith": ".json",
+			"ignoreEmptyBlobs": true,
+			"scope": "/subscriptions/11e3952d-90aa-4afa-86d3-4dbbc6554f03/resourceGroups/rg-tibyan-outsourcing/providers/Microsoft.Storage/storageAccounts/sttibyan",
+			"events": [
+				"Microsoft.Storage.BlobCreated"
+			]
+		}
+	}
+}
