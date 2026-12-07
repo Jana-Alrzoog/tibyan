@@ -1,0 +1,27 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "adf-tibyan-ingestion"
+		},
+		"ls_adls_tibyan_properties_typeProperties_url": {
+			"value": "@{concat('https://', linkedService().storage_account_name, '.dfs.core.windows.net')}"
+		},
+		"trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_storage_account_name": {
+			"value": "sttibyan"
+		},
+		"trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_fileName": {
+			"value": "@triggerBody().fileName"
+		},
+		"trg_requests_blob_created_properties_typeProperties_scope": {
+			"value": "/subscriptions/11e3952d-90aa-4afa-86d3-4dbbc6554f03/resourceGroups/rg-tibyan-outsourcing/providers/Microsoft.Storage/storageAccounts/sttibyan"
+		},
+		"containerUri": {
+			"value": ""
+		},
+		"containerSasToken": {
+			"value": ""
+		}
+	}
+}

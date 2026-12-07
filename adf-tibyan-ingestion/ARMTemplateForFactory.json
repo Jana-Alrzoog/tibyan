@@ -1,0 +1,764 @@
+{
+	"$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"type": "string",
+			"metadata": "Data Factory name",
+			"defaultValue": "adf-tibyan-ingestion"
+		},
+		"ls_adls_tibyan_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "@{concat('https://', linkedService().storage_account_name, '.dfs.core.windows.net')}"
+		},
+		"trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_storage_account_name": {
+			"type": "string",
+			"defaultValue": "sttibyan"
+		},
+		"trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_fileName": {
+			"type": "string",
+			"defaultValue": "@triggerBody().fileName"
+		},
+		"trg_requests_blob_created_properties_typeProperties_scope": {
+			"type": "string",
+			"defaultValue": "/subscriptions/11e3952d-90aa-4afa-86d3-4dbbc6554f03/resourceGroups/rg-tibyan-outsourcing/providers/Microsoft.Storage/storageAccounts/sttibyan"
+		}
+	},
+	"variables": {
+		"factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+	},
+	"resources": [
+		{
+			"name": "[concat(parameters('factoryName'), '/pl_tibyan_transform_processed')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"activities": [
+					{
+						"name": "act_transform_requests",
+						"type": "ExecuteDataFlow",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"dataflow": {
+								"referenceName": "df_requests_transform",
+								"type": "DataFlowReference",
+								"parameters": {
+									"fileName": "'REQ-016.json'"
+								},
+								"datasetParameters": {
+									"requestsSource": {
+										"storage_account_name": {
+											"value": "@pipeline().parameters.storage_account_name",
+											"type": "Expression"
+										},
+										"fileName": {
+											"value": "@pipeline().parameters.fileName",
+											"type": "Expression"
+										}
+									},
+									"requestsSink": {
+										"storage_account_name": {
+											"value": "@pipeline().parameters.storage_account_name",
+											"type": "Expression"
+										}
+									}
+								}
+							},
+							"staging": {},
+							"compute": {
+								"coreCount": 8,
+								"computeType": "General"
+							},
+							"traceLevel": "Fine"
+						}
+					},
+					{
+						"name": "act_transform_employees",
+						"type": "ExecuteDataFlow",
+						"dependsOn": [],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"dataflow": {
+								"referenceName": "df_employees_transform",
+								"type": "DataFlowReference",
+								"parameters": {},
+								"datasetParameters": {
+									"employeesSource": {
+										"storage_account_name": {
+											"value": "@pipeline().parameters.storage_account_name",
+											"type": "Expression"
+										}
+									},
+									"employeesSink": {
+										"storage_account_name": {
+											"value": "@pipeline().parameters.storage_account_name",
+											"type": "Expression"
+										}
+									},
+									"employeesDeltaSink": {}
+								},
+								"linkedServiceParameters": {
+									"employeesDeltaSink": {
+										"linkedService": {
+											"storage_account_name": {
+												"value": "@pipeline().parameters.storage_account_name",
+												"type": "Expression"
+											}
+										}
+									}
+								}
+							},
+							"staging": {},
+							"compute": {
+								"coreCount": 8,
+								"computeType": "General"
+							},
+							"traceLevel": "Fine"
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"storage_account_name": {
+						"type": "string",
+						"defaultValue": "sttibyan"
+					},
+					"fileName": {
+						"type": "string",
+						"defaultValue": "REQ-016.json"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/dataflows/df_requests_transform')]",
+				"[concat(variables('factoryId'), '/dataflows/df_employees_transform')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_processed_employees_json')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_tibyan",
+					"type": "LinkedServiceReference",
+					"parameters": {
+						"storage_account_name": {
+							"value": "@dataset().storage_account_name",
+							"type": "Expression"
+						}
+					}
+				},
+				"parameters": {
+					"storage_account_name": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Json",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": "employees.jsonl",
+						"folderPath": "processed/employees",
+						"fileSystem": "tibyan-data"
+					}
+				},
+				"schema": {}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_tibyan')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_processed_requests_json')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_tibyan",
+					"type": "LinkedServiceReference",
+					"parameters": {
+						"storage_account_name": {
+							"value": "@dataset().storage_account_name",
+							"type": "Expression"
+						}
+					}
+				},
+				"parameters": {
+					"storage_account_name": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Json",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": "processed/requests",
+						"fileSystem": "tibyan-data"
+					}
+				},
+				"schema": {}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_tibyan')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_raw_employees_csv')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_tibyan",
+					"type": "LinkedServiceReference",
+					"parameters": {
+						"storage_account_name": {
+							"value": "@dataset().storage_account_name",
+							"type": "Expression"
+						}
+					}
+				},
+				"parameters": {
+					"storage_account_name": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": "employees.csv",
+						"folderPath": "raw/employees",
+						"fileSystem": "tibyan-data"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": [
+					{
+						"name": "employee_id",
+						"type": "String"
+					},
+					{
+						"name": "full_name",
+						"type": "String"
+					},
+					{
+						"name": "email",
+						"type": "String"
+					},
+					{
+						"name": "department",
+						"type": "String"
+					},
+					{
+						"name": "job_title",
+						"type": "String"
+					},
+					{
+						"name": "employee_type",
+						"type": "String"
+					},
+					{
+						"name": "access_status",
+						"type": "String"
+					},
+					{
+						"name": "phone_number",
+						"type": "String"
+					}
+				]
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_tibyan')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_raw_requests_csv')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_tibyan",
+					"type": "LinkedServiceReference",
+					"parameters": {
+						"storage_account_name": {
+							"value": "@dataset().storage_account_name",
+							"type": "Expression"
+						}
+					}
+				},
+				"parameters": {
+					"storage_account_name": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "DelimitedText",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": "requests.csv",
+						"folderPath": "raw/requests",
+						"fileSystem": "tibyan-data"
+					},
+					"columnDelimiter": ",",
+					"escapeChar": "\\",
+					"firstRowAsHeader": true,
+					"quoteChar": "\""
+				},
+				"schema": [
+					{
+						"name": "request_id",
+						"type": "String"
+					},
+					{
+						"name": "employee_id",
+						"type": "String"
+					},
+					{
+						"name": "request_title",
+						"type": "String"
+					},
+					{
+						"name": "request_description",
+						"type": "String"
+					},
+					{
+						"name": "third_party_name",
+						"type": "String"
+					},
+					{
+						"name": "request_date",
+						"type": "String"
+					},
+					{
+						"name": "request_status",
+						"type": "String"
+					},
+					{
+						"name": "submitted_document_path",
+						"type": "String"
+					}
+				]
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_tibyan')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_raw_requests_json')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_adls_tibyan",
+					"type": "LinkedServiceReference",
+					"parameters": {
+						"storage_account_name": {
+							"value": "@dataset().storage_account_name",
+							"type": "Expression"
+						}
+					}
+				},
+				"parameters": {
+					"storage_account_name": {
+						"type": "string",
+						"defaultValue": "sttibyan"
+					},
+					"fileName": {
+						"type": "string",
+						"defaultValue": "REQ-016.json"
+					}
+				},
+				"annotations": [],
+				"type": "Json",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@dataset().fileName",
+							"type": "Expression"
+						},
+						"folderPath": "raw/requests",
+						"fileSystem": "tibyan-data"
+					}
+				},
+				"schema": {
+					"type": "object",
+					"properties": {
+						"request_id": {
+							"type": "string"
+						},
+						"employee_id": {
+							"type": "string"
+						},
+						"request_title": {
+							"type": "string"
+						},
+						"request_description": {
+							"type": "string"
+						},
+						"third_party_name": {
+							"type": "string"
+						},
+						"request_date": {
+							"type": "string"
+						},
+						"request_status": {
+							"type": "string"
+						},
+						"submitted_document_path": {
+							"type": "string"
+						},
+						"schema_version": {
+							"type": "string"
+						},
+						"source": {
+							"type": "string"
+						},
+						"submitted_at": {
+							"type": "string"
+						},
+						"language": {
+							"type": "string"
+						},
+						"service_type": {
+							"type": "string"
+						},
+						"criticality": {
+							"type": "string"
+						},
+						"criticality_justification": {
+							"type": "null"
+						},
+						"hosting_location": {
+							"type": "string"
+						},
+						"hosting_country": {
+							"type": "null"
+						},
+						"processes_personal_data": {
+							"type": "boolean"
+						},
+						"subcontractors": {
+							"type": "array"
+						},
+						"no_subcontractors_declared": {
+							"type": "boolean"
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_tibyan')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_adls_tibyan')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"parameters": {
+					"storage_account_name": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "AzureBlobFS",
+				"typeProperties": {
+					"url": "[parameters('ls_adls_tibyan_properties_typeProperties_url')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/trg_requests_blob_created')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Automatically triggers the ingestion and transformation pipeline when a new request JSON file is created in the raw storage layer, enabling event-driven incremental processing and timestamped JSONL output in the processed layer.",
+				"annotations": [],
+				"runtimeState": "Stopped",
+				"pipelines": [
+					{
+						"pipelineReference": {
+							"referenceName": "pl_tibyan_transform_processed",
+							"type": "PipelineReference"
+						},
+						"parameters": {
+							"storage_account_name": "[parameters('trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_storage_account_name')]",
+							"fileName": "[parameters('trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_fileName')]"
+						}
+					}
+				],
+				"type": "BlobEventsTrigger",
+				"typeProperties": {
+					"blobPathBeginsWith": "/tibyan-data/blobs/raw/requests/REQ-",
+					"blobPathEndsWith": ".json",
+					"ignoreEmptyBlobs": true,
+					"scope": "[parameters('trg_requests_blob_created_properties_typeProperties_scope')]",
+					"events": [
+						"Microsoft.Storage.BlobCreated"
+					]
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/pl_tibyan_transform_processed')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/df_employees_transform')]",
+			"type": "Microsoft.DataFactory/factories/dataflows",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"type": "MappingDataFlow",
+				"typeProperties": {
+					"sources": [
+						{
+							"dataset": {
+								"referenceName": "ds_raw_employees_csv",
+								"type": "DatasetReference"
+							},
+							"name": "employeesSource"
+						}
+					],
+					"sinks": [
+						{
+							"dataset": {
+								"referenceName": "ds_processed_employees_json",
+								"type": "DatasetReference"
+							},
+							"name": "employeesSink"
+						},
+						{
+							"linkedService": {
+								"referenceName": "ls_adls_tibyan",
+								"type": "LinkedServiceReference"
+							},
+							"name": "employeesDeltaSink"
+						}
+					],
+					"transformations": [
+						{
+							"name": "validateEmployees",
+							"description": "Add email and Saudi mobile number validation using regex.\n"
+						},
+						{
+							"name": "splitEmployees",
+							"description": "Separate valid employee records from invalid records based on email and phone number validation results."
+						},
+						{
+							"name": "standardizeEmployeeFields"
+						}
+					],
+					"scriptLines": [
+						"source(output(",
+						"          employee_id as string,",
+						"          full_name as string,",
+						"          email as string,",
+						"          department as string,",
+						"          job_title as string,",
+						"          employee_type as string,",
+						"          access_status as string,",
+						"          phone_number as string",
+						"     ),",
+						"     allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     ignoreNoFilesFound: false) ~> employeesSource",
+						"employeesSource derive(is_valid_email = regexMatch(     trim(coalesce(email, '')),     '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}$' ),",
+						"          is_valid_phone = regexMatch(\r",
+						"    regexReplace(\r",
+						"        translate(\r",
+						"            coalesce(toString(phone_number), ''),\r",
+						"            '٠١٢٣٤٥٦٧٨٩',\r",
+						"            '0123456789'\r",
+						"        ),\r",
+						"        '[ -]',\r",
+						"        ''\r",
+						"    ),\r",
+						"    '^(0|[+]966|00966|966)?5[0-9]{8}$'\r",
+						")) ~> validateEmployees",
+						"validateEmployees split(is_valid_email || is_valid_phone,",
+						"     disjoint: false) ~> splitEmployees@(validEmployees, needsReview)",
+						"splitEmployees@validEmployees derive(department = upper(trim(department)),",
+						"          employee_type = upper(trim(employee_type)),",
+						"          access_status = toBoolean(lower(trim(toString(access_status)))),",
+						"          full_name = initCap(trim(full_name)),",
+						"          email = lower(trim(email)),",
+						"          phone_number = iif(     startsWith(         regexReplace(             replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(toString(phone_number),'٠','0'),'١','1'),'٢','2'),'٣','3'),'٤','4'),'٥','5'),'٦','6'),'٧','7'),'٨','8'),'٩','9'),             '[^0-9]',             ''         ),         '966'     ),     regexReplace(         replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(toString(phone_number),'٠','0'),'١','1'),'٢','2'),'٣','3'),'٤','4'),'٥','5'),'٦','6'),'٧','7'),'٨','8'),'٩','9'),         '[^0-9]',         ''     ),     concat(         '966',         regexReplace(             regexReplace(                 replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(toString(phone_number),'٠','0'),'١','1'),'٢','2'),'٣','3'),'٤','4'),'٥','5'),'٦','6'),'٧','7'),'٨','8'),'٩','9'),                 '[^0-9]',                 ''             ),             '^0',             ''         )     ) )) ~> standardizeEmployeeFields",
+						"standardizeEmployeeFields sink(allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     partitionFileNames:['employees.jsonl'],",
+						"     truncate: true,",
+						"     umask: 0022,",
+						"     preCommands: [],",
+						"     postCommands: [],",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true,",
+						"     partitionBy('hash', 1)) ~> employeesSink",
+						"standardizeEmployeeFields sink(allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     format: 'delta',",
+						"     fileSystem: 'tibyan-data',",
+						"     folderPath: 'processed/employees_delta',",
+						"     overwrite: true,",
+						"     mergeSchema: false,",
+						"     autoCompact: false,",
+						"     optimizedWrite: false,",
+						"     vacuum: 0,",
+						"     deletable: false,",
+						"     insertable: true,",
+						"     updateable: false,",
+						"     upsertable: false,",
+						"     umask: 0022,",
+						"     preCommands: [],",
+						"     postCommands: [],",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true) ~> employeesDeltaSink"
+					]
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_raw_employees_csv')]",
+				"[concat(variables('factoryId'), '/datasets/ds_processed_employees_json')]",
+				"[concat(variables('factoryId'), '/linkedServices/ls_adls_tibyan')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/df_requests_transform')]",
+			"type": "Microsoft.DataFactory/factories/dataflows",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"type": "MappingDataFlow",
+				"typeProperties": {
+					"sources": [
+						{
+							"dataset": {
+								"referenceName": "ds_raw_requests_json",
+								"type": "DatasetReference"
+							},
+							"name": "requestsSource"
+						}
+					],
+					"sinks": [
+						{
+							"dataset": {
+								"referenceName": "ds_processed_requests_json",
+								"type": "DatasetReference"
+							},
+							"name": "requestsSink"
+						}
+					],
+					"transformations": [
+						{
+							"name": "standardizeRequests",
+							"description": "Standardize request status values by removing leading and trailing whitespace and converting them to uppercase."
+						},
+						{
+							"name": "convertRequestDate"
+						},
+						{
+							"name": "generateFileName"
+						}
+					],
+					"scriptLines": [
+						"parameters{",
+						"     fileName as string ('REQ-016.json')",
+						"}",
+						"source(output(",
+						"          request_id as string,",
+						"          employee_id as string,",
+						"          request_title as string,",
+						"          request_description as string,",
+						"          third_party_name as string,",
+						"          request_date as string,",
+						"          request_status as string,",
+						"          submitted_document_path as string,",
+						"          schema_version as string,",
+						"          source as string,",
+						"          submitted_at as string,",
+						"          language as string,",
+						"          service_type as string,",
+						"          criticality as string,",
+						"          criticality_justification as string,",
+						"          hosting_location as string,",
+						"          hosting_country as string,",
+						"          processes_personal_data as boolean,",
+						"          subcontractors as string[],",
+						"          no_subcontractors_declared as boolean",
+						"     ),",
+						"     allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     ignoreNoFilesFound: false,",
+						"     documentForm: 'documentPerLine') ~> requestsSource",
+						"requestsSource derive(request_status = initCap(lower(trim(request_status))),",
+						"          request_title = trim(request_title),",
+						"          request_description = trim(request_description),",
+						"          third_party_name = trim(third_party_name)) ~> standardizeRequests",
+						"standardizeRequests derive(request_date = toDate(left(trim(request_date), 10), 'yyyy-MM-dd')) ~> convertRequestDate",
+						"convertRequestDate derive(output_file_name = concat('processed/requests/', request_id, '_', toString(currentTimestamp(), 'yyyyMMdd_HHmmss_SSS'), '.jsonl')) ~> generateFileName",
+						"generateFileName sink(allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     rowUrlColumn:'output_file_name',",
+						"     umask: 0022,",
+						"     preCommands: [],",
+						"     postCommands: [],",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true,",
+						"     mapColumn(",
+						"          request_id,",
+						"          employee_id,",
+						"          request_title,",
+						"          request_description,",
+						"          third_party_name,",
+						"          request_date,",
+						"          request_status,",
+						"          submitted_document_path,",
+						"          schema_version,",
+						"          source,",
+						"          submitted_at,",
+						"          language,",
+						"          service_type,",
+						"          criticality,",
+						"          criticality_justification,",
+						"          hosting_location,",
+						"          hosting_country,",
+						"          processes_personal_data,",
+						"          subcontractors,",
+						"          no_subcontractors_declared,",
+						"          output_file_name",
+						"     )) ~> requestsSink"
+					]
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/ds_raw_requests_json')]",
+				"[concat(variables('factoryId'), '/datasets/ds_processed_requests_json')]"
+			]
+		}
+	]
+}

@@ -1,0 +1,70 @@
+{
+	"$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"type": "string",
+			"metadata": "Data Factory name",
+			"defaultValue": "adf-tibyan-ingestion"
+		},
+		"ls_adls_tibyan_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "@{concat('https://', linkedService().storage_account_name, '.dfs.core.windows.net')}"
+		},
+		"trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_storage_account_name": {
+			"type": "string",
+			"defaultValue": "sttibyan"
+		},
+		"trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_fileName": {
+			"type": "string",
+			"defaultValue": "@triggerBody().fileName"
+		},
+		"trg_requests_blob_created_properties_typeProperties_scope": {
+			"type": "string",
+			"defaultValue": "/subscriptions/11e3952d-90aa-4afa-86d3-4dbbc6554f03/resourceGroups/rg-tibyan-outsourcing/providers/Microsoft.Storage/storageAccounts/sttibyan"
+		},
+		"containerUri": {
+			"type": "string",
+			"metadata": "URI to storage account containing linked ARM templates"
+		},
+		"containerSasToken": {
+			"type": "string",
+			"metadata": "Sas token to storage account containing linked ARM templates"
+		}
+	},
+	"variables": {
+		"factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+	},
+	"resources": [
+		{
+			"name": "adf-tibyan-ingestion_ArmTemplate_0",
+			"type": "Microsoft.Resources/deployments",
+			"apiVersion": "2024-03-01",
+			"properties": {
+				"mode": "incremental",
+				"templateLink": {
+					"uri": "[concat(parameters('containerUri'), '/ArmTemplate_0.json', parameters('containerSasToken'))]",
+					"contentVersion": "1.0.0.0"
+				},
+				"parameters": {
+					"factoryName": {
+						"value": "[parameters('factoryName')]"
+					},
+					"ls_adls_tibyan_properties_typeProperties_url": {
+						"value": "[parameters('ls_adls_tibyan_properties_typeProperties_url')]"
+					},
+					"trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_storage_account_name": {
+						"value": "[parameters('trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_storage_account_name')]"
+					},
+					"trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_fileName": {
+						"value": "[parameters('trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_fileName')]"
+					},
+					"trg_requests_blob_created_properties_typeProperties_scope": {
+						"value": "[parameters('trg_requests_blob_created_properties_typeProperties_scope')]"
+					}
+				}
+			},
+			"dependsOn": []
+		}
+	]
+}
