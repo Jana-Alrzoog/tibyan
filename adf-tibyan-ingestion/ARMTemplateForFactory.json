@@ -7,6 +7,10 @@
 			"metadata": "Data Factory name",
 			"defaultValue": "adf-tibyan-ingestion"
 		},
+		"ls_func_json_formatter_functionKey": {
+			"type": "secureString",
+			"metadata": "Secure string for 'functionKey' of 'ls_func_json_formatter'"
+		},
 		"ls_adls_tibyan_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "@{concat('https://', linkedService().storage_account_name, '.dfs.core.windows.net')}"
@@ -22,6 +26,10 @@
 		"trg_requests_blob_created_properties_typeProperties_scope": {
 			"type": "string",
 			"defaultValue": "/subscriptions/11e3952d-90aa-4afa-86d3-4dbbc6554f03/resourceGroups/rg-tibyan-outsourcing/providers/Microsoft.Storage/storageAccounts/sttibyan"
+		},
+		"ls_func_json_formatter_properties_typeProperties_functionAppUrl": {
+			"type": "string",
+			"defaultValue": "https://func-tibyan-json-format-ekbqa8gefuhhf2g2.germanywestcentral-01.azurewebsites.net"
 		}
 	},
 	"variables": {
@@ -51,7 +59,14 @@
 								"referenceName": "df_requests_transform",
 								"type": "DataFlowReference",
 								"parameters": {
-									"fileName": "'REQ-016.json'"
+									"fileName": {
+										"value": "'@{pipeline().parameters.fileName}'",
+										"type": "Expression"
+									},
+									"runTimestamp": {
+										"value": "'@{formatDateTime(pipeline().TriggerTime,'yyyyMMdd_HHmmss_fff')}'",
+										"type": "Expression"
+									}
 								},
 								"datasetParameters": {
 									"requestsSource": {
@@ -70,7 +85,8 @@
 											"type": "Expression"
 										}
 									}
-								}
+								},
+								"linkedServiceParameters": {}
 							},
 							"staging": {},
 							"compute": {
@@ -130,6 +146,41 @@
 							},
 							"traceLevel": "Fine"
 						}
+					},
+					{
+						"name": "Azure act_format_requests_json",
+						"type": "AzureFunctionActivity",
+						"dependsOn": [
+							{
+								"activity": "act_transform_requests",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 0,
+							"retryIntervalInSeconds": 30,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"functionName": "format_json",
+							"body": {
+								"value": "@concat('{\"source_path\":\"staging/requests/',replace(pipeline().parameters.fileName,'.json',''),'_',formatDateTime(pipeline().TriggerTime,'yyyyMMdd_HHmmss_fff'),'.jsonl\"}')",
+								"type": "Expression"
+							},
+							"headers": {
+								"Content-Type": "application/json"
+							},
+							"method": "POST"
+						},
+						"linkedServiceName": {
+							"referenceName": "ls_func_json_formatter",
+							"type": "LinkedServiceReference"
+						}
 					}
 				],
 				"policy": {
@@ -141,15 +192,15 @@
 						"defaultValue": "sttibyan"
 					},
 					"fileName": {
-						"type": "string",
-						"defaultValue": "REQ-016.json"
+						"type": "string"
 					}
 				},
 				"annotations": []
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/dataflows/df_requests_transform')]",
-				"[concat(variables('factoryId'), '/dataflows/df_employees_transform')]"
+				"[concat(variables('factoryId'), '/dataflows/df_employees_transform')]",
+				"[concat(variables('factoryId'), '/linkedServices/ls_func_json_formatter')]"
 			]
 		},
 		{
@@ -213,7 +264,6 @@
 				"typeProperties": {
 					"location": {
 						"type": "AzureBlobFSLocation",
-						"folderPath": "processed/requests",
 						"fileSystem": "tibyan-data"
 					}
 				},
@@ -687,7 +737,8 @@
 					],
 					"scriptLines": [
 						"parameters{",
-						"     fileName as string ('REQ-016.json')",
+						"     fileName as string ('REQ-016.json'),",
+						"     runTimestamp as string",
 						"}",
 						"source(output(",
 						"          request_id as string,",
@@ -720,7 +771,7 @@
 						"          request_description = trim(request_description),",
 						"          third_party_name = trim(third_party_name)) ~> standardizeRequests",
 						"standardizeRequests derive(request_date = toDate(left(trim(request_date), 10), 'yyyy-MM-dd')) ~> convertRequestDate",
-						"convertRequestDate derive(output_file_name = concat('processed/requests/', request_id, '_', toString(currentTimestamp(), 'yyyyMMdd_HHmmss_SSS'), '.jsonl')) ~> generateFileName",
+						"convertRequestDate derive(output_file_name = concat('staging/requests/', request_id, '_', $runTimestamp, '.jsonl')) ~> generateFileName",
 						"generateFileName sink(allowSchemaDrift: true,",
 						"     validateSchema: false,",
 						"     rowUrlColumn:'output_file_name',",
@@ -759,6 +810,25 @@
 				"[concat(variables('factoryId'), '/datasets/ds_raw_requests_json')]",
 				"[concat(variables('factoryId'), '/datasets/ds_processed_requests_json')]"
 			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_func_json_formatter')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Connects Azure Data Factory to the Azure Function responsible for formatting transformed request data into multiline JSON.",
+				"annotations": [],
+				"type": "AzureFunction",
+				"typeProperties": {
+					"functionAppUrl": "[parameters('ls_func_json_formatter_properties_typeProperties_functionAppUrl')]",
+					"authentication": "Anonymous",
+					"functionKey": {
+						"type": "SecureString",
+						"value": "[parameters('ls_func_json_formatter_functionKey')]"
+					}
+				}
+			},
+			"dependsOn": []
 		}
 	]
 }

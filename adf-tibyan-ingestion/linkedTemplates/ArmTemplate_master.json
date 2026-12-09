@@ -7,6 +7,10 @@
 			"metadata": "Data Factory name",
 			"defaultValue": "adf-tibyan-ingestion"
 		},
+		"ls_func_json_formatter_functionKey": {
+			"type": "secureString",
+			"metadata": "Secure string for 'functionKey' of 'ls_func_json_formatter'"
+		},
 		"ls_adls_tibyan_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "@{concat('https://', linkedService().storage_account_name, '.dfs.core.windows.net')}"
@@ -22,6 +26,10 @@
 		"trg_requests_blob_created_properties_typeProperties_scope": {
 			"type": "string",
 			"defaultValue": "/subscriptions/11e3952d-90aa-4afa-86d3-4dbbc6554f03/resourceGroups/rg-tibyan-outsourcing/providers/Microsoft.Storage/storageAccounts/sttibyan"
+		},
+		"ls_func_json_formatter_properties_typeProperties_functionAppUrl": {
+			"type": "string",
+			"defaultValue": "https://func-tibyan-json-format-ekbqa8gefuhhf2g2.germanywestcentral-01.azurewebsites.net"
 		},
 		"containerUri": {
 			"type": "string",
@@ -50,8 +58,14 @@
 					"factoryName": {
 						"value": "[parameters('factoryName')]"
 					},
+					"ls_func_json_formatter_functionKey": {
+						"value": "[parameters('ls_func_json_formatter_functionKey')]"
+					},
 					"ls_adls_tibyan_properties_typeProperties_url": {
 						"value": "[parameters('ls_adls_tibyan_properties_typeProperties_url')]"
+					},
+					"ls_func_json_formatter_properties_typeProperties_functionAppUrl": {
+						"value": "[parameters('ls_func_json_formatter_properties_typeProperties_functionAppUrl')]"
 					},
 					"trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_storage_account_name": {
 						"value": "[parameters('trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_storage_account_name')]"
