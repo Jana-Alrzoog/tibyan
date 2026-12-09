@@ -1,0 +1,12 @@
+{
+	"name": "ls_func_json_formatter",
+	"properties": {
+		"description": "Connects Azure Data Factory to the Azure Function responsible for formatting transformed request data into multiline JSON.",
+		"annotations": [],
+		"type": "AzureFunction",
+		"typeProperties": {
+			"functionAppUrl": "https://func-tibyan-json-format-ekbqa8gefuhhf2g2.germanywestcentral-01.azurewebsites.net",
+			"authentication": "Anonymous"
+		}
+	}
+}
