@@ -101,6 +101,41 @@
 					},
 					"traceLevel": "Fine"
 				}
+			},
+			{
+				"name": "Azure act_format_requests_json",
+				"type": "AzureFunctionActivity",
+				"dependsOn": [
+					{
+						"activity": "act_transform_requests",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 0,
+					"retryIntervalInSeconds": 30,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"functionName": "format_json",
+					"body": {
+						"value": "@concat('{\"source_path\":\"staging/requests/',replace(pipeline().parameters.fileName,'.json',''),'_',formatDateTime(pipeline().TriggerTime,'yyyyMMdd_HHmmss_fff'),'.jsonl\"}')",
+						"type": "Expression"
+					},
+					"headers": {
+						"Content-Type": "application/json"
+					},
+					"method": "POST"
+				},
+				"linkedServiceName": {
+					"referenceName": "ls_func_json_formatter",
+					"type": "LinkedServiceReference"
+				}
 			}
 		],
 		"parameters": {
