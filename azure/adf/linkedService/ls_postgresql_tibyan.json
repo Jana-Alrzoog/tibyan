@@ -10,9 +10,9 @@
 			"port": "5432",
 			"database": "tibyan",
 			"sslMode": 2,
-			"username": "tibyanadmin",
+			"username": "rama",
 			"authenticationType": "Basic",
-			"encryptedCredential": "ew0KICAiVmVyc2lvbiI6ICIyMDE3LTExLTMwIiwNCiAgIlByb3RlY3Rpb25Nb2RlIjogIktleSIsDQogICJTZWNyZXRDb250ZW50VHlwZSI6ICJQbGFpbnRleHQiLA0KICAiQ3JlZGVudGlhbElkIjogIkRBVEFGQUNUT1JZQEQ0N0M5QzdBLUY4QjItNDA4Qi04RjI0LUFEQzIzNTQ2NzFFMl9hNDM0MmJkNy0yNjIwLTQ3MGEtYTRhMS1jNWQyNzYzMDg0ZDMiDQp9"
+			"encryptedCredential": "ew0KICAiVmVyc2lvbiI6ICIyMDE3LTExLTMwIiwNCiAgIlByb3RlY3Rpb25Nb2RlIjogIktleSIsDQogICJTZWNyZXRDb250ZW50VHlwZSI6ICJQbGFpbnRleHQiLA0KICAiQ3JlZGVudGlhbElkIjogIkRBVEFGQUNUT1JZQDE0OTJEN0I0LTdCOUYtNDkwOS1BRDM5LTgyNDBBRUU0NzQ0Nl81N2NkMzNmNy0zMDBkLTQwNzMtYWM4OS1hZDgzNjNhY2ViZmIiDQp9"
 		}
 	}
 }
