@@ -11,9 +11,29 @@
 			"type": "secureString",
 			"metadata": "Secure string for 'functionKey' of 'ls_func_json_formatter'"
 		},
+		"ls_postgresql_tibyan_password": {
+			"type": "secureString",
+			"metadata": "Secure string for 'password' of 'ls_postgresql_tibyan'"
+		},
 		"ls_adls_tibyan_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "@{concat('https://', linkedService().storage_account_name, '.dfs.core.windows.net')}"
+		},
+		"ls_func_json_formatter_properties_typeProperties_functionAppUrl": {
+			"type": "string",
+			"defaultValue": "https://func-tibyan-json-format-ekbqa8gefuhhf2g2.germanywestcentral-01.azurewebsites.net"
+		},
+		"ls_postgresql_tibyan_properties_typeProperties_server": {
+			"type": "string",
+			"defaultValue": "psql-tibyan.postgres.database.azure.com"
+		},
+		"ls_postgresql_tibyan_properties_typeProperties_database": {
+			"type": "string",
+			"defaultValue": "tibyan"
+		},
+		"ls_postgresql_tibyan_properties_typeProperties_username": {
+			"type": "string",
+			"defaultValue": "rama"
 		},
 		"trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_storage_account_name": {
 			"type": "string",
@@ -26,10 +46,6 @@
 		"trg_requests_blob_created_properties_typeProperties_scope": {
 			"type": "string",
 			"defaultValue": "/subscriptions/11e3952d-90aa-4afa-86d3-4dbbc6554f03/resourceGroups/rg-tibyan-outsourcing/providers/Microsoft.Storage/storageAccounts/sttibyan"
-		},
-		"ls_func_json_formatter_properties_typeProperties_functionAppUrl": {
-			"type": "string",
-			"defaultValue": "https://func-tibyan-json-format-ekbqa8gefuhhf2g2.germanywestcentral-01.azurewebsites.net"
 		}
 	},
 	"variables": {
@@ -84,9 +100,9 @@
 											"value": "@pipeline().parameters.storage_account_name",
 											"type": "Expression"
 										}
-									}
-								},
-								"linkedServiceParameters": {}
+									},
+									"postgresSink": {}
+								}
 							},
 							"staging": {},
 							"compute": {
@@ -201,6 +217,27 @@
 				"[concat(variables('factoryId'), '/dataflows/df_requests_transform')]",
 				"[concat(variables('factoryId'), '/dataflows/df_employees_transform')]",
 				"[concat(variables('factoryId'), '/linkedServices/ls_func_json_formatter')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ds_pg_processed_requests')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"linkedServiceName": {
+					"referenceName": "ls_postgresql_tibyan",
+					"type": "LinkedServiceReference"
+				},
+				"annotations": [],
+				"type": "AzurePostgreSqlTable",
+				"schema": [],
+				"typeProperties": {
+					"schema": "public",
+					"table": "processed_requests"
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/ls_postgresql_tibyan')]"
 			]
 		},
 		{
@@ -546,6 +583,48 @@
 			"dependsOn": []
 		},
 		{
+			"name": "[concat(parameters('factoryName'), '/ls_func_json_formatter')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Connects Azure Data Factory to the Azure Function responsible for formatting transformed request data into multiline JSON.",
+				"annotations": [],
+				"type": "AzureFunction",
+				"typeProperties": {
+					"functionAppUrl": "[parameters('ls_func_json_formatter_properties_typeProperties_functionAppUrl')]",
+					"authentication": "Anonymous",
+					"functionKey": {
+						"type": "SecureString",
+						"value": "[parameters('ls_func_json_formatter_functionKey')]"
+					}
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/ls_postgresql_tibyan')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"annotations": [],
+				"type": "AzurePostgreSql",
+				"version": "2.0",
+				"typeProperties": {
+					"server": "[parameters('ls_postgresql_tibyan_properties_typeProperties_server')]",
+					"port": "5432",
+					"database": "[parameters('ls_postgresql_tibyan_properties_typeProperties_database')]",
+					"sslMode": 2,
+					"username": "[parameters('ls_postgresql_tibyan_properties_typeProperties_username')]",
+					"password": {
+						"type": "SecureString",
+						"value": "[parameters('ls_postgresql_tibyan_password')]"
+					},
+					"authenticationType": "Basic"
+				}
+			},
+			"dependsOn": []
+		},
+		{
 			"name": "[concat(parameters('factoryName'), '/trg_requests_blob_created')]",
 			"type": "Microsoft.DataFactory/factories/triggers",
 			"apiVersion": "2018-06-01",
@@ -721,6 +800,14 @@
 								"type": "DatasetReference"
 							},
 							"name": "requestsSink"
+						},
+						{
+							"dataset": {
+								"referenceName": "ds_pg_processed_requests",
+								"type": "DatasetReference"
+							},
+							"name": "postgresSink",
+							"description": "Write processed requests to PostgreSQL"
 						}
 					],
 					"transformations": [
@@ -733,6 +820,9 @@
 						},
 						{
 							"name": "generateFileName"
+						},
+						{
+							"name": "markUpsert"
 						}
 					],
 					"scriptLines": [
@@ -772,6 +862,7 @@
 						"          third_party_name = trim(third_party_name)) ~> standardizeRequests",
 						"standardizeRequests derive(request_date = toDate(left(trim(request_date), 10), 'yyyy-MM-dd')) ~> convertRequestDate",
 						"convertRequestDate derive(output_file_name = concat('staging/requests/', request_id, '_', $runTimestamp, '.jsonl')) ~> generateFileName",
+						"generateFileName alterRow(upsertIf(true())) ~> markUpsert",
 						"generateFileName sink(allowSchemaDrift: true,",
 						"     validateSchema: false,",
 						"     rowUrlColumn:'output_file_name',",
@@ -802,33 +893,36 @@
 						"          subcontractors,",
 						"          no_subcontractors_declared,",
 						"          output_file_name",
-						"     )) ~> requestsSink"
+						"     )) ~> requestsSink",
+						"markUpsert sink(allowSchemaDrift: true,",
+						"     validateSchema: false,",
+						"     deletable:false,",
+						"     insertable:false,",
+						"     updateable:false,",
+						"     upsertable:true,",
+						"     keys:['request_id'],",
+						"     format: 'table',",
+						"     preSQLs:['CREATE TABLE IF NOT EXISTS public.processed_requests (request_id text PRIMARY KEY, request_title text, request_description text, third_party_name text, request_date date, request_status text, submitted_document_path text, output_file_name text, processed_at timestamptz DEFAULT now())'],",
+						"     skipDuplicateMapInputs: true,",
+						"     skipDuplicateMapOutputs: true,",
+						"     mapColumn(",
+						"          request_id,",
+						"          request_title,",
+						"          request_description,",
+						"          third_party_name,",
+						"          request_date,",
+						"          request_status,",
+						"          submitted_document_path,",
+						"          output_file_name",
+						"     )) ~> postgresSink"
 					]
 				}
 			},
 			"dependsOn": [
 				"[concat(variables('factoryId'), '/datasets/ds_raw_requests_json')]",
-				"[concat(variables('factoryId'), '/datasets/ds_processed_requests_json')]"
+				"[concat(variables('factoryId'), '/datasets/ds_processed_requests_json')]",
+				"[concat(variables('factoryId'), '/datasets/ds_pg_processed_requests')]"
 			]
-		},
-		{
-			"name": "[concat(parameters('factoryName'), '/ls_func_json_formatter')]",
-			"type": "Microsoft.DataFactory/factories/linkedServices",
-			"apiVersion": "2018-06-01",
-			"properties": {
-				"description": "Connects Azure Data Factory to the Azure Function responsible for formatting transformed request data into multiline JSON.",
-				"annotations": [],
-				"type": "AzureFunction",
-				"typeProperties": {
-					"functionAppUrl": "[parameters('ls_func_json_formatter_properties_typeProperties_functionAppUrl')]",
-					"authentication": "Anonymous",
-					"functionKey": {
-						"type": "SecureString",
-						"value": "[parameters('ls_func_json_formatter_functionKey')]"
-					}
-				}
-			},
-			"dependsOn": []
 		}
 	]
 }

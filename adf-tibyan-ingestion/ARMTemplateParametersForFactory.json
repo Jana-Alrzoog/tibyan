@@ -8,8 +8,23 @@
 		"ls_func_json_formatter_functionKey": {
 			"value": ""
 		},
+		"ls_postgresql_tibyan_password": {
+			"value": ""
+		},
 		"ls_adls_tibyan_properties_typeProperties_url": {
 			"value": "@{concat('https://', linkedService().storage_account_name, '.dfs.core.windows.net')}"
+		},
+		"ls_func_json_formatter_properties_typeProperties_functionAppUrl": {
+			"value": "https://func-tibyan-json-format-ekbqa8gefuhhf2g2.germanywestcentral-01.azurewebsites.net"
+		},
+		"ls_postgresql_tibyan_properties_typeProperties_server": {
+			"value": "psql-tibyan.postgres.database.azure.com"
+		},
+		"ls_postgresql_tibyan_properties_typeProperties_database": {
+			"value": "tibyan"
+		},
+		"ls_postgresql_tibyan_properties_typeProperties_username": {
+			"value": "rama"
 		},
 		"trg_requests_blob_created_properties_pl_tibyan_transform_processed_parameters_storage_account_name": {
 			"value": "sttibyan"
@@ -19,9 +34,6 @@
 		},
 		"trg_requests_blob_created_properties_typeProperties_scope": {
 			"value": "/subscriptions/11e3952d-90aa-4afa-86d3-4dbbc6554f03/resourceGroups/rg-tibyan-outsourcing/providers/Microsoft.Storage/storageAccounts/sttibyan"
-		},
-		"ls_func_json_formatter_properties_typeProperties_functionAppUrl": {
-			"value": "https://func-tibyan-json-format-ekbqa8gefuhhf2g2.germanywestcentral-01.azurewebsites.net"
 		}
 	}
 }
