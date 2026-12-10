@@ -1,0 +1,16 @@
+{
+	"name": "ds_pg_processed_requests",
+	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_postgresql_tibyan",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "AzurePostgreSqlTable",
+		"schema": [],
+		"typeProperties": {
+			"schema": "public",
+			"table": "processed_requests"
+		}
+	}
+}
