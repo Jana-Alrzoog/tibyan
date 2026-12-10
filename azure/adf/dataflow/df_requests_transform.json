@@ -19,6 +19,14 @@
 						"type": "DatasetReference"
 					},
 					"name": "requestsSink"
+				},
+				{
+					"dataset": {
+						"referenceName": "ds_pg_processed_requests",
+						"type": "DatasetReference"
+					},
+					"name": "postgresSink",
+					"description": "Write processed requests to PostgreSQL"
 				}
 			],
 			"transformations": [
@@ -31,6 +39,12 @@
 				},
 				{
 					"name": "generateFileName"
+				},
+				{
+					"name": "prepareDbRow"
+				},
+				{
+					"name": "markUpsert"
 				}
 			],
 			"scriptLines": [
@@ -70,6 +84,8 @@
 				"          third_party_name = trim(third_party_name)) ~> standardizeRequests",
 				"standardizeRequests derive(request_date = toDate(left(trim(request_date), 10), 'yyyy-MM-dd')) ~> convertRequestDate",
 				"convertRequestDate derive(output_file_name = concat('staging/requests/', request_id, '_', $runTimestamp, '.jsonl')) ~> generateFileName",
+				"generateFileName derive(subcontractors_text = toString(subcontractors)) ~> prepareDbRow",
+				"prepareDbRow alterRow(upsertIf(true())) ~> markUpsert",
 				"generateFileName sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     rowUrlColumn:'output_file_name',",
@@ -100,7 +116,41 @@
 				"          subcontractors,",
 				"          no_subcontractors_declared,",
 				"          output_file_name",
-				"     )) ~> requestsSink"
+				"     )) ~> requestsSink",
+				"markUpsert sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     deletable:false,",
+				"     insertable:false,",
+				"     updateable:false,",
+				"     upsertable:true,",
+				"     keys:['request_id'],",
+				"     format: 'table',",
+				"     preSQLs:['CREATE TABLE IF NOT EXISTS public.processed_requests (request_id text PRIMARY KEY, employee_id text, request_title text, request_description text, third_party_name text, request_date date, request_status text, submitted_document_path text, schema_version text, source text, submitted_at text, language text, service_type text, criticality text, criticality_justification text, hosting_location text, hosting_country text, processes_personal_data boolean, subcontractors text, no_subcontractors_declared boolean, output_file_name text, processed_at timestamptz DEFAULT now())'],",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     mapColumn(",
+				"          request_id,",
+				"          employee_id,",
+				"          request_title,",
+				"          request_description,",
+				"          third_party_name,",
+				"          request_date,",
+				"          request_status,",
+				"          submitted_document_path,",
+				"          schema_version,",
+				"          source,",
+				"          submitted_at,",
+				"          language,",
+				"          service_type,",
+				"          criticality,",
+				"          criticality_justification,",
+				"          hosting_location,",
+				"          hosting_country,",
+				"          processes_personal_data,",
+				"          subcontractors = subcontractors_text,",
+				"          no_subcontractors_declared,",
+				"          output_file_name",
+				"     )) ~> postgresSink"
 			]
 		}
 	}
